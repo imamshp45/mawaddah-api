@@ -20,21 +20,21 @@ export function createMailer(dir) {
   };
 }
 
-export function issueToken(db, userId, kind, ttlMinutes) {
+export async function issueToken(db, userId, kind, ttlMinutes) {
   const token = randomBytes(24).toString('base64url');
   const expires = new Date(Date.now() + ttlMinutes * 60_000).toISOString();
-  db.prepare(
+  await db.prepare(
     'INSERT INTO tokens (id, user_id, kind, token_hash, expires_at, used_at, created_at) VALUES (?,?,?,?,?,NULL,?)'
   ).run(`tok_${randomBytes(8).toString('hex')}`, userId, kind, hashToken(token), expires, now());
   return { token, expires };
 }
 
-export function consumeToken(db, token, kind) {
+export async function consumeToken(db, token, kind) {
   const hash = hashToken(String(token || ''));
-  const row = db.prepare('SELECT * FROM tokens WHERE token_hash = ? AND kind = ?').get(hash, kind);
+  const row = await db.prepare('SELECT * FROM tokens WHERE token_hash = ? AND kind = ?').get(hash, kind);
   if (!row) return { ok: false, reason: 'invalid' };
   if (row.used_at) return { ok: false, reason: 'used' };
   if (row.expires_at < now()) return { ok: false, reason: 'expired' };
-  db.prepare('UPDATE tokens SET used_at = ? WHERE token_hash = ?').run(now(), hash);
+  await db.prepare('UPDATE tokens SET used_at = ? WHERE token_hash = ?').run(now(), hash);
   return { ok: true, userId: row.user_id };
 }
