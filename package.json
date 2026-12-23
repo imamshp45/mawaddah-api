@@ -4,7 +4,7 @@
   "type": "module",
   "engines": { "node": ">=22.5.0" },
   "scripts": {
-    "start": "node src/server.mjs"
+    "start": "node server.mjs"
   },
   "dependencies": {
     "express": "^4.21.2"
